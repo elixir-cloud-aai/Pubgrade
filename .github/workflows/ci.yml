@@ -1,10 +1,11 @@
 # Everything that must pass on pull requests and pushes to `dev`: the pull
-# request title, lint (pre-commit hooks, the lock and the citation metadata),
-# the unit tests (coverage to Codecov), the chart, the docs, a smoke test of
-# the image, a test of the notify action, an upgrade test and the deployment
-# check on local clusters, a scan of the images (report only) and, on pushes,
-# push the images by digest (with SBOM and provenance attestations), scan
-# exactly those digests, then attest, sign (Sigstore) and tag them. The gate
+# request title, lint (pre-commit hooks, the lock, the citation metadata and
+# the Pubgrade condition of the release), the unit tests (coverage to
+# Codecov), the chart, the docs, a smoke test of the image, a test of the
+# notify action, an upgrade test and the deployment check on local clusters,
+# a scan of the images (report only) and, on pushes, push the images by
+# digest (with SBOM and provenance attestations), scan exactly those
+# digests, then attest, sign (Sigstore) and tag them. The gate
 # `passed` ("CI passed") is the only check to require. No `paths:` filters,
 # so that the gate always reports; skip jobs with `if:` instead (and allow
 # the skip in the gate). Runs also when a pull request is edited, so that
@@ -69,7 +70,8 @@ jobs:
         uses: elixir-cloud-aai/.github/actions/pr-title@31f22fccc1f3c597ed7c1d1f75b2f85522155348 # v1.1.0
 
   # The hooks of `.pre-commit-config.yaml` (ruff, mypy, gitleaks, actionlint
-  # and file checks), the lock and the citation metadata
+  # and file checks), the lock, the citation metadata and the condition of
+  # the release's `notify` job
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -110,6 +112,18 @@ jobs:
       # release (not bumped by Dependabot; update manually)
       - name: Validate citation metadata
         run: pipx run --spec cffconvert==2.0.0 cffconvert --validate -i CITATION.cff
+      # `PUBGRADE_URL` is an organization variable: the release's `notify` job
+      # must also wait for the repository variable `PUBGRADE_REPOSITORY_ID`, or
+      # releases of unregistered repositories (and forks) wait for an approval
+      # that serves nothing (see "Versioning and releases" in
+      # `docs/development.md`)
+      - name: Check Pubgrade condition
+        run: |
+          expected="vars.PUBGRADE_URL != '' && vars.PUBGRADE_REPOSITORY_ID != ''"
+          if [[ "$(yq '.jobs.notify.if' .github/workflows/release.yml)" != "${expected}" ]]; then
+            echo "::error::The if: of the release job 'notify' must be: ${expected}"
+            exit 1
+          fi
 
   # With the locked dependencies (`uv.lock`), as in the image. All tests with
   # mongomock, which reports coverage; the integration tests also against

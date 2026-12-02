@@ -13,8 +13,9 @@
 # chart are released together, with one version: the tag must match
 # `version` in `[project]` of `pyproject.toml` and the chart's `version` and
 # `appVersion` (set by the release-prep pull request; see "Versioning and
-# releases" in `docs/development.md`). `push`, `publish` and, if Pubgrade
-# is configured, `notify` each need approval in the `release` environment.
+# releases" in `docs/development.md`). `push`, `publish` and, once the
+# repository is registered at Pubgrade, `notify` each need approval in the
+# `release` environment.
 # Re-running only `notify` notifies the subscribed deployments again, without
 # a new release. Re-running all jobs builds, scans,
 # signs and tags new digests (and packages the chart again); re-running
@@ -31,10 +32,10 @@
 # otherwise). Release tags are immutable (tag ruleset). Until 1.0.0, all
 # releases are GitHub pre-releases (but stable ones still move `latest`).
 # Once the images are tagged and released, the app's image is registered at
-# Pubgrade, if it is configured (`notify`), so that the deployments that
-# subscribed to upgrades follow the release, Pubgrade's own among them. The
-# images are spelled out in `push`, `scan`, `publish` and `notify` (the
-# app's image only); keep them in sync.
+# Pubgrade, once the repository is registered there (`notify`), so that the
+# deployments that subscribed to upgrades follow the release, Pubgrade's own
+# among them. The images are spelled out in `push`, `scan`, `publish` and
+# `notify` (the app's image only); keep them in sync.
 
 name: Release
 
@@ -602,16 +603,19 @@ jobs:
   # job that creates the GitHub release, so it runs after `publish`. The
   # updater's image isn't registered: Pubgrade runs it for builds, not in a
   # Deployment that a sidecar upgrades. The token is a secret of the
-  # `release` environment, so this job needs an approval there, too. The
-  # condition is on the job, with the repository variable `PUBGRADE_URL`:
-  # variables of an environment aren't visible to a job's `if:`, and a check
-  # in a step would leave every release without Pubgrade waiting for an
-  # approval that serves nothing. Settings, failures and re-runs: "Versioning
-  # and releases" in `docs/development.md`.
+  # `release` environment, so this job needs an approval there, too. The job
+  # only runs once the repository is registered at Pubgrade: `PUBGRADE_URL`
+  # is an organization variable, visible to many repositories, so the job
+  # also needs the repository variable `PUBGRADE_REPOSITORY_ID`. Both have to
+  # be visible to the job's `if:`, which is evaluated before the job enters
+  # its environment (variables of the environment don't count), and a check
+  # in a step would leave every release of an unregistered repository
+  # waiting for an approval that serves nothing. Settings, failures and
+  # re-runs: "Versioning and releases" in `docs/development.md`.
   notify:
     name: Notify Pubgrade
     needs: [prepare, publish]
-    if: vars.PUBGRADE_URL != ''
+    if: vars.PUBGRADE_URL != '' && vars.PUBGRADE_REPOSITORY_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
