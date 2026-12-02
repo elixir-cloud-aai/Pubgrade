@@ -67,7 +67,7 @@ jobs:
     permissions: {}
     steps:
       - name: Check PR title
-        uses: elixir-cloud-aai/.github/actions/pr-title@31f22fccc1f3c597ed7c1d1f75b2f85522155348 # v1.1.0
+        uses: elixir-cloud-aai/.github/actions/pr-title@dcd7fa1486ed33b3d7f680d00510de71bfbfb82e # v1.3.0
 
   # The hooks of `.pre-commit-config.yaml` (ruff, mypy, gitleaks, actionlint
   # and file checks), the lock, the citation metadata and the condition of
@@ -83,7 +83,7 @@ jobs:
           persist-credentials: false
       # As in `test`
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version-file: uv.lock
       # The image build installs the locked dependencies (`Dockerfile`), so the
@@ -163,7 +163,7 @@ jobs:
       # uv, at the version locked in `uv.lock` (a dev dependency); the action
       # checks its checksum
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version-file: uv.lock
       # The versions of `uv.lock`, checked against its hashes, with the dev
@@ -228,7 +228,7 @@ jobs:
           submodules: true
       # As in `test`
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version-file: uv.lock
           # Its own cache: the docs group only, without the dev dependencies
@@ -514,7 +514,7 @@ jobs:
           fi
           echo "image=${IMAGE_PREFIX}/${IMAGE}@${DIGEST}" >> "$GITHUB_OUTPUT"
       - name: Scan image
-        uses: elixir-cloud-aai/.github/actions/scan-image@31f22fccc1f3c597ed7c1d1f75b2f85522155348 # v1.1.0
+        uses: elixir-cloud-aai/.github/actions/scan-image@dcd7fa1486ed33b3d7f680d00510de71bfbfb82e # v1.3.0
         with:
           image: ${{ steps.image.outputs.image }}
           category: ${{ matrix.image }}
@@ -602,7 +602,7 @@ jobs:
           create-storage-record: false
       - name: Install cosign
         if: steps.head.outputs.current == 'true'
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       # The signature covers the digest, and so every tag of it
       - name: Sign images
         if: steps.head.outputs.current == 'true'
@@ -642,7 +642,7 @@ jobs:
     permissions: {}
     steps:
       - name: Check results of all jobs
-        uses: elixir-cloud-aai/.github/actions/gate@31f22fccc1f3c597ed7c1d1f75b2f85522155348 # v1.1.0
+        uses: elixir-cloud-aai/.github/actions/gate@dcd7fa1486ed33b3d7f680d00510de71bfbfb82e # v1.3.0
         with:
           needs: ${{ toJSON(needs) }}
           # `title` is skipped on purpose on pushes and for Dependabot, `push`
