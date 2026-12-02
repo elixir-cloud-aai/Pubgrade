@@ -217,11 +217,11 @@ the release as defaults (`elixircloud/pubgrade:X.Y.Z` and
 them, then attests and signs the images and the chart, tags the images
 `X.Y.Z` (and `latest` if it is the highest stable release;
 `scripts/release_version.py`) and creates the GitHub release, with the chart
-and its Sigstore bundle attached; then it notifies Pubgrade, if configured
-(see below). Pushing the images, publishing the release
-and notifying Pubgrade each need approval in the environment `release`,
-which holds the Docker Hub secrets `DOCKERHUB_LOGIN` and `DOCKERHUB_TOKEN`
-(and `PUBGRADE_TOKEN`). Verify a released
+and its Sigstore bundle attached; then it notifies Pubgrade, once the
+repository is registered there (see below). Pushing the images, publishing
+the release and notifying Pubgrade each need approval in the environment
+`release`, which holds the Docker Hub secrets `DOCKERHUB_LOGIN` and
+`DOCKERHUB_TOKEN` (and `PUBGRADE_TOKEN`). Verify a released
 image's signature with:
 
 ```bash
@@ -256,22 +256,26 @@ tags the images and creates the release.
 
 | Setting | Kind | Where | Meaning |
 |---|---|---|---|
-| `PUBGRADE_URL` | Variable | Repository | Base URL of the Pubgrade API, with `https://`. Switches the notification on. |
-| `PUBGRADE_REPOSITORY_ID` | Variable | Repository, or the `release` environment | The repository's `id` from registering it at Pubgrade. |
+| `PUBGRADE_URL` | Variable | Organization | Base URL of the Pubgrade API, with `https://`. |
+| `PUBGRADE_REPOSITORY_ID` | Variable | Repository | The repository's `id` from registering it at Pubgrade. Switches the notification on. |
 | `PUBGRADE_TOKEN` | Secret | The `release` environment | The repository's `access_token` from registering it at Pubgrade. |
 
-- **Switching it on:** without `PUBGRADE_URL`, the job is skipped, so
-  releases don't wait for its approval. Set `PUBGRADE_URL` for the
-  repository, not in the `release` environment: a job's condition is
+- **Switching it on:** `PUBGRADE_URL` is an organization variable, so
+  every repository it is shared with sees it. The job is skipped until the
+  repository variable `PUBGRADE_REPOSITORY_ID` is set too, i.e. until the
+  repository is registered at Pubgrade (and in forks, which have neither),
+  so releases don't wait for its approval. Set `PUBGRADE_REPOSITORY_ID` for
+  the repository, not in the `release` environment: a job's condition is
   evaluated before the job enters its environment, so a variable there
-  doesn't switch the job on (and would override the repository's URL within
-  the job). An organization variable would switch it on for every
-  repository it is shared with, also those without a Pubgrade token. With
-  `PUBGRADE_URL`, the job waits for an approval in the `release`
-  environment, like pushing and publishing.
-- **Failures:** the job fails if one of the other settings is missing or
-  invalid: the identifier and the token may only hold letters, digits, `.`,
-  `~` and `-` (as Pubgrade issues them). The action masks the token and
+  doesn't switch the job on (and would override the repository's
+  identifier within the job: remove it there). Up to 0.3.1, `PUBGRADE_URL`
+  alone switched the job on: an identifier set only in the `release`
+  environment now leaves the job skipped, without an error; move it to the
+  repository. Once it is set, the job waits for an approval in the
+  `release` environment, like pushing and publishing.
+- **Failures:** the job fails if the token is missing, or the identifier
+  or the token is invalid: both may only hold letters, digits, `.`, `~` and
+  `-` (as Pubgrade issues them). The action masks the token and
   retries a request only if it never reached Pubgrade, so that one run
   registers the build at most once. If only this job fails or is rejected,
   the release is published all the same: fix the settings and re-run this

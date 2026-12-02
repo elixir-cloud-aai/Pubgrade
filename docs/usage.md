@@ -146,7 +146,7 @@ don't move, and Dependabot updates pinned commits):
 
 ```yaml
 - name: Notify Pubgrade
-  if: vars.PUBGRADE_URL != ''
+  if: vars.PUBGRADE_URL != '' && vars.PUBGRADE_REPOSITORY_ID != ''
   uses: elixir-cloud-aai/Pubgrade/actions/notify@<commit> # <version>
   with:
     url: ${{ vars.PUBGRADE_URL }}
@@ -156,7 +156,14 @@ don't move, and Dependabot updates pinned commits):
 ```
 
 The action has no condition of its own: the caller decides when it runs,
-e.g. only where `PUBGRADE_URL` is set, so that forks skip it. Keep the token
+e.g. only where both `PUBGRADE_URL` and `PUBGRADE_REPOSITORY_ID` are set,
+so that forks and repositories that aren't registered skip it: if
+`PUBGRADE_URL` is an organization variable, it alone gates nothing. If the
+step runs in a job of its own that needs an approval in an environment,
+put the condition on the job, so that releases of unregistered
+repositories don't wait for that approval, and set both variables outside
+the environment (for the organization or the repository): a job's
+condition is evaluated before the job enters its environment. Keep the token
 in a secret, e.g. of the environment that the release job runs in; the
 action masks it and passes it to Pubgrade in the header only, never on a
 command line.
