@@ -40,6 +40,11 @@ for _ in $(seq 1 50); do
   [ -f "${work}/ports" ] && break
   sleep 0.2
 done
+if [ ! -f "${work}/ports" ]; then
+  echo "::error::Stub of the Kubernetes API and of Pubgrade did not start"
+  cat "${work}/stub.log"
+  exit 1
+fi
 read -r kubernetes pubgrade < "${work}/ports"
 
 expected='{"path": "/repositories/repo/builds/done", "token": "token-done", "body": {"id": "done"}}'

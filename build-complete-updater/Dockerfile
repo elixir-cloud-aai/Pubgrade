@@ -12,8 +12,9 @@ FROM ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb22
 FROM python:3.13.18-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 
 ##### METADATA #####
-## OCI annotations, as for the app's image; CI's `docker/metadata-action` sets
-## the version, revision and creation date
+## OCI annotations, as for the app's image. For published images, CI's
+## `docker/metadata-action` adds the version, revision and creation date, and
+## replaces the title, description, URLs and license with the repository's
 LABEL org.opencontainers.image.title="Pubgrade updater"
 LABEL org.opencontainers.image.description="Reports finished image builds to Pubgrade"
 LABEL org.opencontainers.image.url="https://github.com/elixir-cloud-aai/Pubgrade"
