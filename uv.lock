@@ -213,11 +213,11 @@ wheels = [
 
 [[package]]
 name = "bracex"
-version = "3.2.1"
+version = "3.4"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/4d/fc/137095eb2f24ccf0b4db196abd9f5cfe74398a834af51d4bc4876e0beaf0/bracex-3.2.1.tar.gz", hash = "sha256:07a9b2100ceecc0c24afa1a1714bf8d4a6abb43d592939455f662b682ac9baa4", size = 32694, upload-time = "2026-11-03T14:13:43.53Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/26/46723beea0b22496e0f7aa45652d931ee6fcbe4b50b48b9ce5a5eeb30914/bracex-3.4.tar.gz", hash = "sha256:97b698bd66691da354db9b8886070376ca7d42b104de2b520c67d251eeffbff8", size = 38851, upload-time = "2026-12-19T21:08:06.596Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/47/ae/30dd8b027b4032b27e81364de5b74bfbef50b3c84c6aa0ead351bbb3749c/bracex-3.2.1-py3-none-any.whl", hash = "sha256:e8622d46b60ef6062b4091033f97a304e1b205e70c0285743c5038b73886a47e", size = 12527, upload-time = "2026-11-03T14:13:42.032Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/4b/b322c5385edcae83de32f8a00cbf573c4d01f300cd45d05f9372fd0da86a/bracex-3.4-py3-none-any.whl", hash = "sha256:75f1957b8ce1f673f3d39adcf2706436a8e8a380b631fdf3f4485fe25623f86f", size = 15320, upload-time = "2026-12-19T21:08:05.517Z" },
 ]
 
 [[package]]
@@ -568,7 +568,7 @@ wheels = [
 
 [[package]]
 name = "foca"
-version = "0.23.0"
+version = "0.25.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "addict" },
@@ -591,9 +591,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "werkzeug" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/84/21/4c4c58cee4bbeff6429e10e267750e3f389ae3fca942d46b213e2d60aaf4/foca-0.23.0.tar.gz", hash = "sha256:b2948394531d6719100131f01e56087263629efddb16e861c9702a31db762769", size = 824294, upload-time = "2026-11-25T22:05:28.957Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/7c/76b7a08c6c36ff3b959577ca2c298de9b2ac4392050bc1ce77883d0afbed/foca-0.25.0.tar.gz", hash = "sha256:3d8b573d833ec89f124ee71252778cb3cf43e1696b7f94b63c9b0be22eb1bbf7", size = 875373, upload-time = "2026-12-26T06:25:08.155Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bb/09/88e61dfa67db8bf3fe99455dacce6117022e4e91b8a28c15714dd312bb58/foca-0.23.0-py3-none-any.whl", hash = "sha256:f365f2d9e5d39465cba38bceaa2af61d655cb13cc1c42241a960a29c922b20aa", size = 424843, upload-time = "2026-11-25T22:05:27.504Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/66/df8d9ae8db607a145727e652e2d92ffeaa73026035bb4c573ccbf58d89bb/foca-0.25.0-py3-none-any.whl", hash = "sha256:9fdede50de03ea7feadc2d3cd6239c34263633a4014f4f2515c63e11c039113b", size = 451677, upload-time = "2026-12-26T06:25:06.793Z" },
 ]
 
 [[package]]
@@ -1234,7 +1234,7 @@ docs = [
 requires-dist = [
     { name = "connexion", specifier = ">=2.15.1,<3" },
     { name = "flask", specifier = ">=3.1.3,<4" },
-    { name = "foca", specifier = ">=0.23.0,<0.24" },
+    { name = "foca", specifier = ">=0.25.0,<0.26" },
     { name = "gitpython", specifier = ">=3.2.1,<4" },
     { name = "gunicorn", specifier = ">=26.2.0,<28" },
     { name = "kubernetes", specifier = ">=37.0.2,<38" },
@@ -1768,14 +1768,14 @@ wheels = [
 
 [[package]]
 name = "wcmatch"
-version = "12.0"
+version = "13.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bracex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/60/81/eb96ce41e8def4ff3b02cec7d1d92e3682597de5064d8687ac88d1734f18/wcmatch-12.0.tar.gz", hash = "sha256:80ebfdf510d5fef580c4fc662b9eba76b331cff20d7913fc6e722edcb199cbe6", size = 161277, upload-time = "2026-11-03T14:23:48.017Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/73/4d/175fe4afa45e3dbdfdb7fb261f46b8061233e11f0251c09a3d08f14a0cf2/wcmatch-13.0.2.tar.gz", hash = "sha256:d11f6f1990fdd1e789228af4149ad7967ba9cd8a1c94a2aba9fa7d68afdb12c2", size = 202211, upload-time = "2026-12-19T21:28:30.018Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/8d/fb9b889e282a73e4423bd10f1ac358dd68b3e78fd099fab17f270a482157/wcmatch-12.0-py3-none-any.whl", hash = "sha256:46f7965313cfe65d8be049ab91095a5908be96ebb43e5d16da608b158825113c", size = 50558, upload-time = "2026-11-03T14:23:46.592Z" },
+    { url = "https://files.pythonhosted.org/packages/53/7c/f87a69260483dc5a871cc95fbd2f07feb0e65ece3901d2daf2c9a88e882c/wcmatch-13.0.2-py3-none-any.whl", hash = "sha256:e1ec0c2dd63ac766fdc8cedcc20786cb76593bdb7f6051665e756a07ef6d5cf9", size = 59556, upload-time = "2026-12-19T21:28:28.625Z" },
 ]
 
 [[package]]
