@@ -6,8 +6,8 @@
 # workflow artifact `trivy-report-release-<image>` (JSON and table).
 # Accepted findings are listed in `.trivyignore.yaml`. The scan of `pubgrade`
 # fails on critical and high vulnerabilities that have a fix, as CI,
-# `release.yml` and cloud-registry do; `pubgrade-updater`, which isn't built on FOCA, is reported only, as in
-# CI and `release.yml`. Scheduled runs use this workflow (with its pin of the
+# `release.yml` and cloud-registry do; `pubgrade-updater` is reported only.
+# Scheduled runs use this workflow (with its pin of the
 # shared action `elixir-cloud-aai/.github/actions/scan-image`) and
 # `.trivyignore.yaml` as on the default branch, and file their findings
 # under it. The images are public, so no Docker Hub secrets are needed; their

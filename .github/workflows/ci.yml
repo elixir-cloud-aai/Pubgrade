@@ -3,7 +3,7 @@
 # the Pubgrade condition of the release), the unit tests (coverage to
 # Codecov), the chart, the docs, a smoke test of the image, a test of the
 # notify action, an upgrade test and the deployment check on local clusters,
-# a scan of the images (report only) and, on pushes, push the images by
+# a scan of the images and, on pushes, push the images by
 # digest (with SBOM and provenance attestations), scan exactly those
 # digests, then attest, sign (Sigstore) and tag them. The gate
 # `passed` ("CI passed") is the only check to require. No `paths:` filters,
@@ -241,8 +241,9 @@ jobs:
       - name: Build documentation
         run: mkdocs build --strict
 
-  # Starts the image with MongoDB, under an arbitrary user ID as on OpenShift
-  # (`tests/start.sh`)
+  # Starts the app's image with MongoDB, under an arbitrary user ID as on
+  # OpenShift (`tests/start.sh`), and runs the updater's image against a stub
+  # of the Kubernetes API and of Pubgrade (`tests/updater.sh`)
   smoke:
     name: Smoke test
     runs-on: ubuntu-latest
@@ -263,6 +264,8 @@ jobs:
         run: tests/start.sh pubgrade:smoke
       - name: Check API with MongoDB
         run: tests/smoke.sh "${API}"
+      - name: Check that updater reports builds
+        run: tests/updater.sh pubgrade-updater:smoke
       - name: Show app logs
         if: failure()
         run: docker logs pubgrade
@@ -465,10 +468,8 @@ jobs:
   # `elixir-cloud-aai/.github/actions/scan-image`): for pull requests a local
   # build, for pushes exactly the digest pushed by `push` (public, so pulling
   # it needs no login), in a job without credentials, with a report as an
-  # artifact. Fails on critical and high vulnerabilities that have a fix in
-  # the app's image (`fail` in the matrix); the updater's image, which isn't
-  # built on FOCA, is reported only for now. Accepted findings go into
-  # `.trivyignore.yaml`
+  # artifact. Fails on critical and high vulnerabilities that have a fix, in
+  # both images. Accepted findings go into `.trivyignore.yaml`
   scan:
     name: Scan image (${{ matrix.image }})
     # For pull requests, `push` is skipped
@@ -482,10 +483,8 @@ jobs:
         include:
           - image: pubgrade
             file: Dockerfile
-            fail: "true"
           - image: pubgrade-updater
             file: build-complete-updater/Dockerfile
-            fail: "false"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -520,7 +519,7 @@ jobs:
           category: ${{ matrix.image }}
           upload: "false"
           report: "true"
-          fail: ${{ matrix.fail }}
+          fail: "true"
 
   # Attests the build provenance of the pushed digests (GitHub artifact
   # attestation, also pushed to the registry), signs them with Sigstore

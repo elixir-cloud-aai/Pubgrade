@@ -1,6 +1,5 @@
-# Only send the files that the image of the app (`Dockerfile`) needs to the
-# build context; the updater's image (`build-complete-updater/Dockerfile`)
-# copies its own directory
+# Only send the files that the images of the app (`Dockerfile`) and of the
+# updater (`build-complete-updater/Dockerfile`) need to the build context
 *
 !pubgrade/
 !pyproject.toml

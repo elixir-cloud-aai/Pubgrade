@@ -9,8 +9,9 @@ conduct](https://github.com/elixir-cloud-aai/.github/blob/main/CODE_OF_CONDUCT.m
 
 Dependencies are managed with [uv](https://docs.astral.sh/uv/): `pyproject.toml`
 lists them (the runtime dependencies, and the dependency groups `dev` for
-tests, linters and type checks, and `docs` for the documentation), and
-`uv.lock` pins them; the image installs the locked runtime dependencies. After
+tests, linters and type checks, `docs` for the documentation, and `updater`
+for the updater's image), and `uv.lock` pins them; the app's image installs
+the locked runtime dependencies, the updater's image those of its group. After
 changing dependencies, run `uv lock` (CI checks that the lock matches). The
 app runs from its source directory, not as an installed package.
 
@@ -62,6 +63,17 @@ runs the script against a stub of Pubgrade (it needs `bash`, `curl` and
 job "Notify action" runs the action itself against
 Pubgrade from the branch's image. The action is versioned with Pubgrade:
 callers pin the commit of a release.
+
+`tests/updater.sh <image>` runs an image of the updater
+(`build-complete-updater/Dockerfile`) as the chart does, against a stub of the
+Kubernetes API and of Pubgrade (`tests/updater_stub.py`), and checks that it
+reports a build that succeeded, also under an arbitrary user ID. It needs
+Docker on Linux, Python and OpenSSL; CI runs it in the job "Smoke test". The
+updater's image installs only the dependency group `updater` of
+`pyproject.toml`, from `uv.lock`: when `updater.py` needs another package, add
+it there and, with the same range, to the runtime dependencies, which the unit
+tests of the updater use. Both `Dockerfile`s use the same Python version (3.13)
+and the same pin of uv; `tests/test_image.py` fails if any of these differ.
 
 `tests/e2e/upgrade.sh` tests the whole path, and needs Docker, Helm and jq: it
 starts a throwaway k3s cluster, installs Pubgrade from its chart, sets up two
@@ -120,9 +132,8 @@ metadata in `CITATION.cff`), the tests (with mongomock, with coverage to
 Codecov; the integration tests also against MongoDB 7.0), the chart, the smoke
 test, the notify action, the upgrade test, the deployment check, the
 documentation, and a scan of the images. The scan fails on critical and high
-vulnerabilities that have a fix in the app's image; the updater's image,
-which isn't built on FOCA, is only reported for now. The job `CI passed` sums
-up all other jobs and is the only required check.
+vulnerabilities that have a fix, in the app's image and the updater's. The job
+`CI passed` sums up all other jobs and is the only required check.
 
 Pushes to `dev` publish `elixircloud/pubgrade` and
 `elixircloud/pubgrade-updater`, signed with Sigstore and tagged `dev` and
@@ -336,8 +347,9 @@ release workflow before the images are signed and tagged, and weekly for
 ([`scan.yml`](https://github.com/elixir-cloud-aai/Pubgrade/blob/dev/.github/workflows/scan.yml)).
 The scans of the app's image in CI and of releases fail on critical and high
 vulnerabilities that have a fix; accept a finding only with a reason and an
-expiry date, in `.trivyignore.yaml`. The updater's image, which isn't built
-on FOCA, is reported only. Since 0.2.0, `latest` is the image of the highest
+expiry date, in `.trivyignore.yaml`. The updater's image is scanned the same
+way in CI, which must pass before a release; the scans of the release workflow
+and of `latest` only report its findings. Since 0.2.0, `latest` is the image of the highest
 stable release; its weekly scan fails on the same findings as the other
 scans of the app's image.
 
