@@ -10,7 +10,7 @@ FROM ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb22
 ## by hand, the base image and `foca` in `pyproject.toml` and `uv.lock`
 ## together (`.github/dependabot.yml`; `tests/test_image.py` checks that they
 ## match, and that the Python version is the one `pyproject.toml` requires)
-FROM elixircloud/foca:0.23.0-py3.13@sha256:a3b53a07399a1e6c8d9ea192f6b6cd6b16db18d10cf10d29aa4cd4d2faec5057
+FROM elixircloud/foca:0.25.0-py3.13@sha256:22a5fbd01a67a0bf22f3c4ececd3ba400de78e38788f2522446e1484ced54c3e
 
 ##### METADATA #####
 ## OCI annotations; CI's `docker/metadata-action` sets the version, revision

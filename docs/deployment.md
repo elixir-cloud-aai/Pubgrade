@@ -335,6 +335,21 @@ until they are canceled or their repository is deleted, or, if earlier
 versions recorded them as `SUCCEEDED`, until their pod reports them again:
 they are then signed and their subscribers notified once more, as before.
 
+## Upgrading to FOCA 0.25
+
+After Pubgrade 0.3.1, the image runs on FOCA 0.25 instead of 0.23. The API,
+the chart and its values stay the same, and so do the image's configuration
+and the stored data; there is nothing to do. The breaking change of FOCA 0.24
+(see its [migration
+guide](https://foca.readthedocs.io/en/v0.25.0/migration-0.24/)) concerns
+FOCA's permissions API and role helpers, which Pubgrade doesn't use.
+
+The image has the fixed Debian packages for CVE-2026-136270 (glibc),
+CVE-2026-107494 and CVE-2026-124709 (OpenSSL) and CVE-2026-150246
+(shadow-utils), and so has the updater's image
+(`pubgrade-updater`), which is built on a newer build of the same Python
+image.
+
 ## Upgrading to FOCA 0.23
 
 From Pubgrade 0.3.1, the image runs on FOCA 0.23 instead of 0.22. The API
