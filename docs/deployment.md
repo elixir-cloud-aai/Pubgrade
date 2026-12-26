@@ -346,9 +346,21 @@ FOCA's permissions API and role helpers, which Pubgrade doesn't use.
 
 The image has the fixed Debian packages for CVE-2026-136270 (glibc),
 CVE-2026-107494 and CVE-2026-124709 (OpenSSL) and CVE-2026-150246
-(shadow-utils), and so has the updater's image
-(`pubgrade-updater`), which is built on a newer build of the same Python
-image.
+(shadow-utils), and so has the updater's image (see
+[Smaller image of the updater](#smaller-image-of-the-updater)).
+
+## Smaller image of the updater
+
+After Pubgrade 0.3.1, the image of the updater (`pubgrade-updater`, only used
+with [builds](#builds) on) is built on the slim variant of the Python image,
+instead of the full one, and has only the updater's own dependencies. The
+command, the paths, the user and group (1000) and the environment variables
+stay the same, and any other user ID works too, for example on OpenShift. The
+chart and its values don't change; there is nothing to do.
+
+The image no longer has the tools of the full Python image, such as `git`,
+`curl`, compilers and `pip`, nor the source code of Pubgrade itself. If you
+build an image of your own on it, install what you need there.
 
 ## Upgrading to FOCA 0.23
 

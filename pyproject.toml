@@ -75,6 +75,14 @@ docs = [
     "mkdocstrings-python>=2.0.10,<3",
     "pymdown-extensions>=12.3,<14",
 ]
+# The dependencies of the updater (`build-complete-updater/updater.py`), which
+# its image installs from the lock (`build-complete-updater/Dockerfile`)
+# without those of the app; the same ranges as in `project.dependencies`, as
+# the tests run the updater with the app's
+updater = [
+    "kubernetes>=37.0.2,<38",
+    "requests>=2.34.2,<3",
+]
 
 [tool.uv]
 # The app runs from its source directory (`pubgrade/`), not as an installed

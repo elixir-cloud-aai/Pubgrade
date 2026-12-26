@@ -1229,6 +1229,10 @@ docs = [
     { name = "mkdocstrings-python" },
     { name = "pymdown-extensions" },
 ]
+updater = [
+    { name = "kubernetes" },
+    { name = "requests" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1264,6 +1268,10 @@ docs = [
     { name = "mkdocstrings", specifier = ">=1.0.8,<2" },
     { name = "mkdocstrings-python", specifier = ">=2.0.10,<3" },
     { name = "pymdown-extensions", specifier = ">=12.3,<14" },
+]
+updater = [
+    { name = "kubernetes", specifier = ">=37.0.2,<38" },
+    { name = "requests", specifier = ">=2.34.2,<3" },
 ]
 
 [[package]]

@@ -63,6 +63,15 @@ job "Notify action" runs the action itself against
 Pubgrade from the branch's image. The action is versioned with Pubgrade:
 callers pin the commit of a release.
 
+`tests/updater.sh <image>` runs an image of the updater
+(`build-complete-updater/Dockerfile`) as the chart does, against a stub of the
+Kubernetes API and of Pubgrade (`tests/updater_stub.py`), and checks that it
+reports a build that succeeded, also under an arbitrary user ID. It needs
+Docker on Linux, Python and OpenSSL; CI runs it in the job "Smoke test". The
+updater's image installs only the dependency group `updater` of
+`pyproject.toml`, from `uv.lock`: when `updater.py` needs another package, add
+it there.
+
 `tests/e2e/upgrade.sh` tests the whole path, and needs Docker, Helm and jq: it
 starts a throwaway k3s cluster, installs Pubgrade from its chart, sets up two
 namespaces with a Deployment and a sidecar each, publishes one image and checks
@@ -120,9 +129,8 @@ metadata in `CITATION.cff`), the tests (with mongomock, with coverage to
 Codecov; the integration tests also against MongoDB 7.0), the chart, the smoke
 test, the notify action, the upgrade test, the deployment check, the
 documentation, and a scan of the images. The scan fails on critical and high
-vulnerabilities that have a fix in the app's image; the updater's image,
-which isn't built on FOCA, is only reported for now. The job `CI passed` sums
-up all other jobs and is the only required check.
+vulnerabilities that have a fix, in the app's image and the updater's. The job
+`CI passed` sums up all other jobs and is the only required check.
 
 Pushes to `dev` publish `elixircloud/pubgrade` and
 `elixircloud/pubgrade-updater`, signed with Sigstore and tagged `dev` and
@@ -336,8 +344,9 @@ release workflow before the images are signed and tagged, and weekly for
 ([`scan.yml`](https://github.com/elixir-cloud-aai/Pubgrade/blob/dev/.github/workflows/scan.yml)).
 The scans of the app's image in CI and of releases fail on critical and high
 vulnerabilities that have a fix; accept a finding only with a reason and an
-expiry date, in `.trivyignore.yaml`. The updater's image, which isn't built
-on FOCA, is reported only. Since 0.2.0, `latest` is the image of the highest
+expiry date, in `.trivyignore.yaml`. The updater's image is scanned the same
+way in CI, which must pass before a release; the scans of the release workflow
+and of `latest` only report its findings. Since 0.2.0, `latest` is the image of the highest
 stable release; its weekly scan fails on the same findings as the other
 scans of the app's image.
 

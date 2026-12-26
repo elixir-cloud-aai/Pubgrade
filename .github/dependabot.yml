@@ -4,7 +4,9 @@ version: 2
 # the entry's options (`labels`, `ignore`, ...) to security updates
 updates:
   # Dependencies in `pyproject.toml` and the lock (`uv.lock`), updated
-  # together; the image build installs the locked ones (`Dockerfile`)
+  # together, those of the updater (the group `updater`) included; the builds
+  # of both images install the locked ones (`Dockerfile`,
+  # `build-complete-updater/Dockerfile`)
   - package-ecosystem: uv
     directory: /
     labels: ["type: dependencies"]
@@ -28,15 +30,6 @@ updates:
       python-dependencies:
         patterns: ["*"]
         exclude-patterns: ["connexion", "foca"]
-  # Dependencies of the updater's image (`build-complete-updater/`)
-  - package-ecosystem: pip
-    directory: /build-complete-updater
-    labels: ["type: dependencies"]
-    schedule:
-      interval: monthly
-    groups:
-      updater-dependencies:
-        patterns: ["*"]
   # Actions in the workflows, including the pins of the shared actions of
   # `elixir-cloud-aai/.github` (to the commits of its releases,
   # `@<commit> # vX.Y.Z`)
@@ -48,7 +41,8 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
-  # Base images in the `Dockerfile`s
+  # Base images in the `Dockerfile`s, and the image of uv, which both pin
+  # (`tests/test_image.py` checks that the pins match)
   - package-ecosystem: docker
     directories: [/, /build-complete-updater]
     labels: ["type: dependencies"]
