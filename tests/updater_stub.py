@@ -104,6 +104,7 @@ def main(directory: Path) -> None:
     Handler.directory = directory
     kubernetes = ThreadingHTTPServer(("127.0.0.1", 0), Kubernetes)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(directory / "ca.crt", directory / "tls.key")
     kubernetes.socket = context.wrap_socket(kubernetes.socket, server_side=True)
     pubgrade = ThreadingHTTPServer(("127.0.0.1", 0), Pubgrade)

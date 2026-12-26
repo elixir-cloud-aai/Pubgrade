@@ -290,8 +290,8 @@ jobs:
   # the `contents: write` token and the signing identity. Fails on critical
   # and high vulnerabilities that have a fix in the app's image, as in CI, so
   # that such an image is never signed, tagged or released; the updater's
-  # image, which isn't built on FOCA, is reported only, as in CI (`fail` in
-  # the matrix)
+  # image is reported only here (`fail` in the matrix), while CI, which must
+  # pass for the release's commit, fails on its findings too
   scan:
     name: Scan release image (${{ matrix.image }})
     needs: [prepare, push]
