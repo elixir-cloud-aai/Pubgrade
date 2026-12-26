@@ -1,7 +1,7 @@
 ##### BASE IMAGE #####
 ## Pinned by digest, so that rebuilds use the same base image; the Python
 ## version of the app's image. Dependabot updates the tag and digest together
-FROM python:3.13.18@sha256:51db6babcbd039687e5362a676db5444b5926739abb03b10c8c6a8144872611f
+FROM python:3.13.18@sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de
 
 ##### METADATA #####
 LABEL software="Pubgrade"
