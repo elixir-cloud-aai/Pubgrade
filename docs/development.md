@@ -208,32 +208,76 @@ before the release workflow) for the app, which was 0.1.0 before.
    - Releases:
        - "0.3.0": releases/0.3.0.md
    ```
-2. Once CI has passed for its commit on `dev`, check the notes, as the
-   release workflow does after the tag (a failure there needs a new version):
-   `python scripts/release_notes.py require <version>`,
-   `! grep -n TODO docs/releases/<version>.md` and
-   `python scripts/release_notes.py check docs/releases/<version>.md`. Then
-   bring that commit to `main`.
+2. Once CI has passed for its commit on `dev`, run the release workflow's
+   checks that need no tag (a failure there needs a new version):
+
+   ```bash
+   python scripts/check_versions.py <version> <chart version>
+   python scripts/citation.py check <version>
+   ! grep -nE 'TODO|FIXME' docs/releases/<version>.md
+   python scripts/release_notes.py check docs/releases/<version>.md
+   gh release view v<version>  # must not find a release (delete a draft)
+   ```
+
+   Then bring that commit to `main`.
 3. Tag it on `main` with a signed, annotated tag and push the tag:
    `git tag -s v<version> -m v<version>`, then
    `git push origin v<version>`.
 
 The [release workflow](https://github.com/elixir-cloud-aai/Pubgrade/blob/dev/.github/workflows/release.yml)
-checks the tag (a release version, annotated, with a signature that GitHub
-verified, on `main`), that the versions above match it
-(`scripts/check_versions.py` and `scripts/citation.py check`) and that CI
-passed for a push of the commit. It packages the chart, with the images of
-the release as defaults (`elixircloud/pubgrade:X.Y.Z` and
-`elixircloud/pubgrade-updater:X.Y.Z`), pushes both images by digest, scans
-them, then attests and signs the images and the chart, tags the images
-`X.Y.Z` (and `latest` if it is the highest stable release;
-`scripts/release_version.py`) and creates the GitHub release, with the chart
-and its Sigstore bundle attached; then it notifies Pubgrade, once the
-repository is registered there (see below). Pushing the images, publishing
-the release and notifying Pubgrade each need approval in the environment
-`release`, which holds the Docker Hub secrets `DOCKERHUB_LOGIN` and
-`DOCKERHUB_TOKEN` (and `PUBGRADE_TOKEN`). Verify a released
-image's signature with:
+checks the tag and the commit with the organization's shared action
+[`check-release`](https://github.com/elixir-cloud-aai/.github/tree/main/actions/check-release):
+the tag is a release version, annotated, with a signature that GitHub
+verified; the commit is on `main`, CI passed for a push of it to `dev`, and
+its `CITATION.cff` has the release version and a date that is not in the
+future. It also checks that the other versions above match the tag
+(`scripts/check_versions.py`) and the curated notes (see below), and, with the
+shared action
+[`publish-release`](https://github.com/elixir-cloud-aai/.github/tree/main/actions/publish-release)
+(`check-only`), that no published release of the tag exists. Its jobs then
+
+1. package the chart, with the images of the release as defaults
+   (`elixircloud/pubgrade:X.Y.Z` and `elixircloud/pubgrade-updater:X.Y.Z`)
+   ("Prepare release");
+2. push both images by digest, untagged ("Push release images"), and scan
+   them ("Scan release image");
+3. check that the image tags `X.Y.Z` don't exist or point to these digests
+   already, attest and sign the images and the chart, and tag the images
+   `X.Y.Z` (and `latest` if it is the highest stable release;
+   `scripts/release_version.py`) ("Release images");
+4. independently of each other, notify Pubgrade, once the repository is
+   registered there ("Notify Pubgrade", see below), and create the GitHub
+   release with `publish-release`, with the chart and its Sigstore bundle
+   attached ("Publish release"). That job can write releases, but has no
+   secrets and no signing identity.
+
+"Push release images", "Release images" and "Notify Pubgrade" each need
+approval in the environment `release`, which holds the Docker Hub secrets
+`DOCKERHUB_LOGIN` and `DOCKERHUB_TOKEN` (and `PUBGRADE_TOKEN`). In forks, the
+workflow fails before it builds anything unless the repository variable
+`DOCKERHUB_ORG` names their own Docker Hub organization: set it before pushing
+a test tag. Its repositories `pubgrade` and `pubgrade-updater` must be public,
+as the scan and the check of the image tags read them without credentials.
+
+If a job fails, re-run only the failed jobs: that reuses the digests already
+pushed and the packaged chart. Re-running all jobs builds new digests, so it
+fails in "Release images", before anything is attested, signed or tagged, once
+an image tag `X.Y.Z` exists, and already in "Prepare release" once the GitHub
+release is published: released images never change. If re-running the failed
+jobs can't finish the release, release a new patch version. Re-runs use the
+workflow of the tagged commit: never re-run all jobs of 0.3.1 and older
+releases, whose workflow moves the image tags to the new digests.
+
+"Publish release" creates the release as a draft, uploads the assets and
+publishes it last, as the assets of immutable releases can't be changed. If
+that fails, it deletes the draft; if a draft is left all the same, the job
+fails when it is re-run: delete the draft, then re-run the job. A published
+release is never changed: the job then passes only if the release has the same
+notes, flags and assets. Don't re-run "Release images" once the release is
+published: it signs the chart anew, and "Publish release" then fails, as the
+published signature differs (the release itself is fine).
+
+Verify a released image's signature with:
 
 ```bash
 cosign verify elixircloud/pubgrade:<version> \
@@ -241,7 +285,7 @@ cosign verify elixircloud/pubgrade:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-After publishing the release, the job `Notify Pubgrade` registers the app's
+Once the images are tagged, the job `Notify Pubgrade` registers the app's
 image (`elixircloud/pubgrade:X.Y.Z`, with the organization in
 `DOCKERHUB_ORG` if set), with the release tag, at a Pubgrade instance in
 publish mode (builds disabled, the default;
@@ -262,8 +306,8 @@ commit of
 [0.3.0](https://github.com/elixir-cloud-aai/Pubgrade/tree/344a58adc1c871135f86c404eb33ed91011886ad/actions/notify),
 not the action of the tagged commit. The updater's image isn't registered:
 Pubgrade runs it for builds, not in a Deployment that a sidecar upgrades.
-The job runs after the GitHub release, because the same job (`publish`)
-tags the images and creates the release.
+The job doesn't wait for the GitHub release, and no job waits for it, so a
+failed notification never holds up the release.
 
 | Setting | Kind | Where | Meaning |
 |---|---|---|---|
@@ -283,15 +327,14 @@ tags the images and creates the release.
   alone switched the job on: an identifier set only in the `release`
   environment now leaves the job skipped, without an error; move it to the
   repository. Once it is set, the job waits for an approval in the
-  `release` environment, like pushing and publishing.
+  `release` environment, like pushing and tagging the images.
 - **Failures:** the job fails if the token is missing, or the identifier
   or the token is invalid: both may only hold letters, digits, `.`, `~` and
   `-` (as Pubgrade issues them). The action masks the token and
   retries a request only if it never reached Pubgrade, so that one run
   registers the build at most once. If only this job fails or is rejected,
   the release is published all the same: fix the settings and re-run this
-  job alone (not `publish`, see below), or leave it; don't release a new
-  version for it.
+  job alone, or leave it; don't release a new version for it.
 - **Re-runs:** re-running the job registers the build again and notifies
   the subscribed deployments again, without a new release. Unless it failed
   on an invalid setting or with "Could not reach Pubgrade (curl exit status
@@ -314,32 +357,27 @@ organization:
    Contributors"), without their `## What's Changed` header.
 4. Last, GitHub's generated `**Full Changelog**: ...` line.
 
-The curated notes in `docs/releases/<version>.md` hold parts 1 and 2,
-without a title (the release's title is its tag). The release body never
-changes, so they link with full URLs to the release's docs
+The curated notes in `docs/releases/<version>.md` hold parts 1 and 2, without
+a title (the release's title is its tag), and are required; `publish-release`
+adds parts 3 and 4 from GitHub's generated notes, for the changes since the
+previous published release. The release body doesn't change with the docs, so
+the notes link with full URLs to the release's docs
 (`https://pubgrade.readthedocs.io/en/v<version>/...`) and files
-(`blob/v<version>/`), never to versions that move (`latest`, `dev`) and
-never with relative links, which don't work in the release body. The notes must be
-a regular file (not a symbolic link). The release
-workflow fails if the notes contain `TODO`, aren't in this format, or are
-missing once any release has curated notes (`scripts/release_notes.py`, the
-same as Pubgrade-Sidecar's); the tests check all notes in `docs/releases/`
-too. The workflow adds parts 3 and 4 from GitHub's generated notes; for a
-first release (no published release before it), `scripts/release_notes.py
-first` builds them instead, because without a previous tag GitHub starts at
-an older tag of its own choice. The notes of immutable releases stay
-editable, their assets don't, so the release is created as a draft, gets its
-assets and is published last
-(`scripts/release_assets.py`); a re-run of failed jobs finishes it. Every
-job reads the notes of the tagged commit, which can't change, so the notes
-must be right before the tag (the checks above). To fix the notes of a
+(`blob/v<version>/`), never to versions that move (`latest`, `dev`), and never
+with relative links or links within the page (`#...`), which don't work in the
+release body. The notes must be a regular file (not a symbolic link). The
+release workflow fails if the notes are missing, contain `TODO` or `FIXME`, or
+aren't in this format (`scripts/release_notes.py check`); the tests check all
+notes in `docs/releases/` too. `publish-release` checks the notes again, but
+only once the tag is pushed, so the script must reject all that the action
+rejects: when a new release of the action changes its pattern for relative
+links, change `SHARED_RELATIVE` in the script too.
+
+Every job reads the notes of the tagged commit, which can't change, so the
+notes must be right before the tag (the checks above). To fix the notes of a
 published release, edit them by hand (they stay editable), and make the same
-change in `docs/releases/<version>.md` on `dev`, for the docs. A re-run of
-`publish` writes the notes of the tagged commit back into a published
-release, over hand edits, so don't re-run it after editing them. Don't
-re-run all jobs of a release that was published: that builds new image
-digests and moves the release's image tags to them before it fails at the
-release.
+change in `docs/releases/<version>.md` on `dev`, for the docs. Don't re-run
+"Publish release" then: it fails, as the notes differ.
 
 The images are scanned for known vulnerabilities with Trivy: in CI, in the
 release workflow before the images are signed and tagged, and weekly for
@@ -354,4 +392,10 @@ stable release; its weekly scan fails on the same findings as the other
 scans of the app's image.
 
 The scripts in `scripts/` use only the standard library and are tested in
-`tests/scripts/`, with the app's coverage.
+`tests/scripts/`, with the app's coverage. `tests/test_workflows.py` tests the
+release workflow: its permissions and the order of its jobs and steps, and the
+scripts of the steps that guard a release, with a stand-in for `docker`. The
+checks of the tag and the commit, and the GitHub release, are the shared
+actions': change them in
+[elixir-cloud-aai/.github](https://github.com/elixir-cloud-aai/.github), whose
+releases reach this repository as Dependabot updates of the pins.
