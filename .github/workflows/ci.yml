@@ -183,15 +183,16 @@ jobs:
         run: |
           test -n "${MONGODB_TEST_URI}"
           pytest tests/integration
-      # Upload errors fail the workflow only on pushes, because pull requests
-      # from forks and Dependabot get no access to the Codecov token
+      # Upload errors fail the workflow only on pushes upstream, because forks,
+      # and pull requests from forks and Dependabot, have no Codecov token (and
+      # a dry run of a release in a fork needs CI to pass there)
       - name: Submit report to Codecov
         if: ${{ matrix.database == 'mongomock' }}
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage.xml
-          fail_ci_if_error: ${{ github.event_name == 'push' }}
+          fail_ci_if_error: ${{ github.event_name == 'push' && github.repository_owner == 'elixir-cloud-aai' }}
           verbose: true
 
   chart:
