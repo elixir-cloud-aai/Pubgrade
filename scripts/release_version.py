@@ -7,8 +7,8 @@ GitHub annotations to standard error. See "Versioning and releases" in
 
 Commands:
     `outputs <tag>`: the version (`version`), the chart version
-        (`chart_version`), whether the release is stable (`stable`), and
-        whether it is a GitHub pre-release (`prerelease`).
+        (`chart_version`), and whether the release is a GitHub pre-release
+        (`prerelease`).
     `latest <tag>`: whether the image of the release is tagged `latest`
         (`latest`), given the tags on `main`, one per line, on standard input.
 
@@ -60,7 +60,6 @@ class Release:
         return [
             f"version={self.version}",
             f"chart_version={self.chart_version}",
-            f"stable={str(self.stable).lower()}",
             f"prerelease={str(self.prerelease).lower()}",
         ]
 

@@ -234,7 +234,7 @@ future. It also checks that the other versions above match the tag
 (`scripts/check_versions.py`) and the curated notes (see below), and, with the
 shared action
 [`publish-release`](https://github.com/elixir-cloud-aai/.github/tree/main/actions/publish-release)
-(`check-only`), that no published release of the tag exists. Its jobs then
+(`check-only`), that no release of the tag exists, published or draft. Its jobs then
 
 1. package the chart, with the images of the release as defaults
    (`elixircloud/pubgrade:X.Y.Z` and `elixircloud/pubgrade-updater:X.Y.Z`)
@@ -262,8 +262,8 @@ as the scan and the check of the image tags read them without credentials.
 If a job fails, re-run only the failed jobs: that reuses the digests already
 pushed and the packaged chart. Re-running all jobs builds new digests, so it
 fails in "Release images", before anything is attested, signed or tagged, once
-an image tag `X.Y.Z` exists, and already in "Prepare release" once the GitHub
-release is published: released images never change. If re-running the failed
+an image tag `X.Y.Z` exists, and already in "Prepare release" once a GitHub
+release of the tag exists, published or draft: released images never change. If re-running the failed
 jobs can't finish the release, release a new patch version. Re-runs use the
 workflow of the tagged commit: never re-run all jobs of 0.3.1 and older
 releases, whose workflow moves the image tags to the new digests.
@@ -307,7 +307,9 @@ commit of
 not the action of the tagged commit. The updater's image isn't registered:
 Pubgrade runs it for builds, not in a Deployment that a sidecar upgrades.
 The job doesn't wait for the GitHub release, and no job waits for it, so a
-failed notification never holds up the release.
+failed notification never holds up the release. Subscribed deployments can
+therefore upgrade to a version whose GitHub release failed: finish it by
+re-running "Publish release".
 
 | Setting | Kind | Where | Meaning |
 |---|---|---|---|
@@ -370,8 +372,9 @@ release workflow fails if the notes are missing, contain `TODO` or `FIXME`, or
 aren't in this format (`scripts/release_notes.py check`); the tests check all
 notes in `docs/releases/` too. `publish-release` checks the notes again, but
 only once the tag is pushed, so the script must reject all that the action
-rejects: when a new release of the action changes its pattern for relative
-links, change `SHARED_RELATIVE` in the script too.
+rejects. When the pin of the action moves, a test fails until you have compared
+the action's pattern for relative links with `SHARED_RELATIVE` in the script
+and set `SHARED_VERSION`.
 
 Every job reads the notes of the tagged commit, which can't change, so the
 notes must be right before the tag (the checks above). To fix the notes of a

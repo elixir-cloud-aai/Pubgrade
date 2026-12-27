@@ -33,8 +33,7 @@ Commands:
 
 Errors are printed as GitHub annotations to standard error. Only the stdlib
 is used, so the workflow runs it without installing the app. TRS-Filer has the
-same script (keep them in sync); only `DOCS_HOST` and `REPOSITORIES` (and
-`_REPOSITORY`, built from it) differ.
+same check (keep them in sync); `DOCS_HOST` and `REPOSITORIES` differ.
 """
 
 from __future__ import annotations
@@ -140,9 +139,12 @@ RELATIVE_LINK = (
     " release's docs with their URL (https://.../en/vX.Y.Z/...)"
 )
 # What the shared action `publish-release` takes for relative links, line by
-# line: its pattern `RELATIVE` (v1.3.0, `publish.py`; copied, keep it the same
-# when the pin of the action moves). It also matches text that is no link,
-# e.g., footnotes (`[^1]: ...`), `src=` in URLs or code, and `data-src`
+# line: its pattern `RELATIVE` in `publish.py`, copied from the release
+# `SHARED_VERSION`. When the pin of the action moves, compare the patterns and
+# set the version (a test checks that it is the pinned one). It also matches
+# text that is no link, e.g., footnotes (`[^1]: ...`), `src=` in URLs or code,
+# and `data-src`
+SHARED_VERSION = "v1.3.0"
 _NO_SCHEME = r"(?:<|(?!<))(?![a-z][a-z0-9+.-]*:)"
 SHARED_RELATIVE = re.compile(
     rf"\]\([ \t]*{_NO_SCHEME}[^)\s<>]"

@@ -1,7 +1,7 @@
 """Tests for the release workflow (`.github/workflows/release.yml`).
 
 The wiring of its jobs and steps is checked in the file; the scripts of the
-steps that guard a release run with stand-ins for `docker`, with the options
+steps that guard a release run with stand-ins (e.g., for `docker`), with the options
 of GitHub's default shell for steps without `shell:` (`bash -e`, no
 `pipefail`). They need `bash`, `jq` and GNU `sha256sum`, as on the GitHub
 runners.
@@ -165,6 +165,78 @@ def test_job_order() -> None:
         "group": "${{ github.workflow }}-publish-release",
         "cancel-in-progress": False,
     }
+
+
+def test_pushed_digests_scanned() -> None:
+    """Images are pushed untagged, and exactly their digests are scanned.
+
+    Only the updater's scan reports without failing.
+    """
+    jobs = _load("release.yml")["jobs"]
+    assert jobs["push"]["outputs"] == {
+        "pubgrade": "${{ steps.pubgrade.outputs.digest }}",
+        "pubgrade-updater": "${{ steps.updater.outputs.digest }}",
+    }
+    builds = {
+        step["id"]: step["with"]
+        for step in jobs["push"]["steps"]
+        if step.get("uses", "").startswith("docker/build-push-action@")
+    }
+    assert {step_id: build.get("file") for step_id, build in builds.items()} == {
+        "pubgrade": None,
+        "updater": "build-complete-updater/Dockerfile",
+    }
+    images = {"pubgrade": "pubgrade", "updater": "pubgrade-updater"}
+    for step_id, build in builds.items():
+        assert "tags" not in build
+        assert build["outputs"] == (
+            f"type=image,name=${{{{ env.IMAGE_PREFIX }}}}/{images[step_id]},"
+            "push-by-digest=true,name-canonical=true,push=true"
+        )
+        assert build["sbom"] is True
+        assert build["provenance"] == "mode=max"
+    assert jobs["scan"]["strategy"]["matrix"]["include"] == [
+        {"image": "pubgrade", "fail": "true"},
+        {"image": "pubgrade-updater", "fail": "false"},
+    ]
+    scan = _steps("scan")["Scan image"]
+    assert _shared_action(scan["uses"], "scan-image")
+    assert scan["with"] == {
+        "image": "${{ env.IMAGE_PREFIX }}/${{ matrix.image }}"
+        "@${{ needs.push.outputs[matrix.image] }}",
+        "category": "release-${{ matrix.image }}",
+        "upload": "false",
+        "fail": "${{ matrix.fail }}",
+    }
+
+
+@pytest.mark.parametrize(
+    ("digest", "passes"),
+    [
+        (DIGESTS["pubgrade"], True),
+        ("", False),
+        ("latest", False),
+        (DIGESTS["pubgrade"].upper(), False),
+        (f"{DIGESTS['pubgrade']}0", False),
+    ],
+)
+def test_digest_checks_run(tmp_path: Path, digest: str, passes: bool) -> None:
+    """The scan and the release take only complete digests, of both images.
+
+    Args:
+        tmp_path: Working directory of the steps.
+        digest: Digest output by `push`.
+        passes: Whether the checks pass.
+    """
+    good = DIGESTS["pubgrade-updater"]
+    release = _steps("release-image")["Check image digests"]
+    for step, env in (
+        (_steps("scan")["Check image digest"], {"DIGEST": digest}),
+        (release, {"DIGEST_PUBGRADE": digest, "DIGEST_UPDATER": good}),
+        (release, {"DIGEST_PUBGRADE": good, "DIGEST_UPDATER": digest}),
+    ):
+        result = _run(step, tmp_path, env)
+        assert (result.returncode == 0) == passes, result.stdout + result.stderr
 
 
 def test_shared_actions_pinned() -> None:
@@ -397,9 +469,10 @@ def test_images_released_together() -> None:
     chart = "dist/${{ needs.prepare.outputs.chart_file }}"
     assert steps["Attest chart provenance"]["with"]["subject-path"] == chart
     assert steps["Sign chart"]["env"]["CHART"] == chart
-    # Freshly fetched, so that a re-run of an older release doesn't move
-    # `latest` back
-    assert steps[LATEST_STEP]["run"].startswith("git fetch --quiet --force --tags")
+    assert steps[LATEST_STEP]["id"] == "latest"
+    assert steps["Tag images"]["env"] == {
+        "LATEST": "${{ steps.latest.outputs.latest }}"
+    }
 
 
 @pytest.mark.parametrize(
@@ -582,6 +655,8 @@ if args[:3] == ["buildx", "imagetools", "inspect"]:
         sys.exit(f"ERROR: {{args[3]}}: not found")
     if digest == "error":
         sys.exit("ERROR: toomanyrequests: rate limit")
+    # Warnings on standard error are no part of the answer
+    print("WARNING: x", file=sys.stderr)
     print(json.dumps({{"digest": digest}}))
 elif args[:4] == ["buildx", "imagetools", "create", "--tag"]:
     registry[args[4]] = args[5].split("@")[1]
@@ -637,6 +712,87 @@ def test_version_tags_check_runs(
     else:
         assert "::error::" in result.stdout
         assert message in result.stdout
+
+
+def _git(cwd: Path, *args: str) -> None:
+    """Run git, without the user's configuration.
+
+    Args:
+        cwd: Working directory.
+        *args: Arguments.
+    """
+    git = shutil.which("git")
+    assert git
+    config = {"user.name": "t", "user.email": "t@example.org"}
+    options = [arg for item in config.items() for arg in ("-c", "=".join(item))]
+    subprocess.run(  # noqa: S603 (fixed arguments, no shell)
+        [git, *options, *args],
+        cwd=cwd,
+        env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"},
+        check=True,
+        capture_output=True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("newer", "latest"),
+    [
+        pytest.param(None, "true", id="highest"),
+        # Released since this run checked out the repository
+        pytest.param("main", "false", id="newer-on-main"),
+        pytest.param("stray", "true", id="newer-elsewhere"),
+    ],
+)
+def test_latest_check_runs(tmp_path: Path, newer: str | None, latest: str) -> None:
+    """Only the highest release on `main` is `latest`, by freshly fetched tags.
+
+    Args:
+        tmp_path: Directory of the repositories.
+        newer: Branch that gets a tag of a higher version, if any, after the
+            repository was checked out.
+        latest: Expected output.
+    """
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    _git(origin, "init", "--quiet", "--initial-branch=main")
+    _git(origin, "commit", "--quiet", "--allow-empty", "-m", "one")
+    _git(origin, "tag", "v1.2.3")
+    clone = tmp_path / "clone"
+    _git(tmp_path, "clone", "--quiet", str(origin), str(clone))
+    if newer:
+        _git(origin, "checkout", "--quiet", "-B", newer)
+        _git(origin, "commit", "--quiet", "--allow-empty", "-m", "two")
+        _git(origin, "tag", "v1.3.0")
+    (clone / "scripts").mkdir()
+    shutil.copy(ROOT / "scripts" / "release_version.py", clone / "scripts")
+    (clone / "bin").mkdir()
+    (clone / "bin" / "python").symlink_to(sys.executable)
+    step = _steps("release-image")[LATEST_STEP]
+    assert step["env"] == {"TAG": "${{ github.ref_name }}"}
+    output = tmp_path / "output"
+    result = _run(step, clone, {"TAG": "v1.2.3", "GITHUB_OUTPUT": str(output)})
+    assert result.returncode == 0, result.stderr
+    assert output.read_text(encoding="utf-8") == f"latest={latest}\n"
+
+
+def test_tag_images_checks_result(tmp_path: Path) -> None:
+    """Tagging fails if a tag then points to another digest.
+
+    Args:
+        tmp_path: Working directory of the step.
+    """
+    env = _docker(tmp_path, {f"{PREFIX}/pubgrade:1.2.3": OTHER_DIGEST})
+    # `create` that changes nothing
+    stub = tmp_path / "bin" / "docker"
+    text = stub.read_text(encoding="utf-8")
+    broken = text.replace("    registry[args[4]] =", "    _ =")
+    assert broken != text
+    stub.write_text(broken, encoding="utf-8")
+    result = _run(
+        _steps("release-image")["Tag images"], tmp_path, {**env, "LATEST": "false"}
+    )
+    assert result.returncode != 0
+    assert f"points to {OTHER_DIGEST}, expected" in result.stdout
 
 
 @pytest.mark.parametrize("latest", ["true", "false"])

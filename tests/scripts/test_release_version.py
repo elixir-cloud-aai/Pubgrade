@@ -98,7 +98,6 @@ def test_outputs() -> None:
     assert release.outputs() == [
         "version=1.0.0rc1",
         "chart_version=1.0.0-rc1",
-        "stable=false",
         "prerelease=true",
     ]
 
@@ -134,9 +133,7 @@ def test_main_outputs(capsys: pytest.CaptureFixture[str]) -> None:
     """`outputs` prints the outputs of a tag."""
     assert release_version.main(["outputs", "v0.3.0"]) == 0
     captured = capsys.readouterr()
-    assert captured.out == (
-        "version=0.3.0\nchart_version=0.3.0\nstable=true\nprerelease=true\n"
-    )
+    assert captured.out == ("version=0.3.0\nchart_version=0.3.0\nprerelease=true\n")
     assert captured.err == ""
 
 
@@ -205,8 +202,7 @@ def test_main_usage(capsys: pytest.CaptureFixture[str]) -> None:
             ["outputs", "v1.2.3rc1"],
             "",
             0,
-            "version=1.2.3rc1\nchart_version=1.2.3-rc1\nstable=false\n"
-            "prerelease=true\n",
+            "version=1.2.3rc1\nchart_version=1.2.3-rc1\nprerelease=true\n",
             "",
         ),
         (["latest", "v1.2.3"], "v1.2.2\nv1.2.3\n", 0, "latest=true\n", ""),

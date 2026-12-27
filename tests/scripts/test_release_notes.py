@@ -2,6 +2,7 @@
 
 import importlib.util
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -413,6 +414,17 @@ def test_check_shared_action(markdown: str, line: int) -> None:
         (finding.line, finding.message.startswith("Relative link"))
         for finding in release_notes.check(markdown)
     ] == [(line, True)]
+
+
+def test_shared_version() -> None:
+    """The copied pattern is from the pinned release of `publish-release`.
+
+    Fails when the pin moves, as a reminder to compare the patterns: notes
+    that only the action rejects would fail the release after the tag.
+    """
+    workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    pins = re.findall(r"actions/publish-release@[0-9a-f]{40} # (\S+)", workflow)
+    assert set(pins) == {release_notes.SHARED_VERSION}
 
 
 def test_check_relative_and_moving_links() -> None:

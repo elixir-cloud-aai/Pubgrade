@@ -21,12 +21,12 @@
 # `docs/development.md`). `push`, `release-image` and `notify` each need
 # approval in the `release` environment (required reviewer, secrets).
 # Re-run failed jobs only: that reuses the digests already pushed (and scans
-# them again if a scan failed). Re-running all jobs fails in `prepare` if the
-# GitHub release is published already; otherwise it builds and scans new
-# digests, but fails in `release-image`, before anything is attested, signed
-# or tagged, if a version tag of the images exists. The release then needs a
-# new patch version. Re-running only `notify` notifies the subscribed
-# deployments again, without a new release. The curated notes
+# them again if a scan failed). Re-running all jobs fails in `prepare` if a
+# GitHub release of the tag exists, published or draft; otherwise it builds
+# and scans new digests, but fails in `release-image`, before anything is
+# attested, signed or tagged, if a version tag of the images exists. The
+# release then needs a new patch version. Re-running only `notify` notifies
+# the subscribed deployments again, without a new release. The curated notes
 # `docs/releases/<version>.md` are required; the run fails if they contain
 # `TODO` or `FIXME` or are not in the agreed format (see
 # `scripts/release_notes.py`); add them to the `nav` of `mkdocs.yml` too (the
@@ -153,8 +153,8 @@ jobs:
               exit 1
           fi
           python scripts/release_notes.py check "${notes}"
-      # The notes in the organization's format, the tag, and that no
-      # published release of the tag exists (re-running all jobs of a
+      # The notes in the organization's format, the tag, and that no release
+      # of the tag exists, published or draft (re-running all jobs of a
       # published release fails here), with the inputs of `publish`, before
       # anything is built or published
       - name: Check release notes and repository
@@ -409,14 +409,13 @@ jobs:
               digest="${image#*@}"
               # The digest of the version tag, if it exists; errors other than
               # "not found" stop the run, so that it never passes by mistake
-              status=0
-              output="$(docker buildx imagetools inspect "${tag}" \
-                  --format '{{ json .Manifest }}' 2>&1)" || status=$?
+              errors="$(mktemp)"
               current=""
-              if [[ "${status}" == 0 ]]; then
+              if output="$(docker buildx imagetools inspect "${tag}" \
+                  --format '{{ json .Manifest }}' 2> "${errors}")"; then
                   current="$(jq -r .digest <<< "${output}")"
-              elif ! grep -qiE 'not found|manifest unknown' <<< "${output}"; then
-                  echo "::error::Can't check whether ${tag} exists (if the registry failed, re-run this job): ${output}"
+              elif ! grep -qiE 'not found|manifest unknown' "${errors}"; then
+                  echo "::error::Can't check whether ${tag} exists (if the registry failed, re-run this job): $(< "${errors}")"
                   exit 1
               fi
               if [[ -n "${current}" && "${current}" != "${digest}" ]]; then
