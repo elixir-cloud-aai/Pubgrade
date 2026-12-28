@@ -170,7 +170,7 @@ def test_job_order() -> None:
 def test_pushed_digests_scanned() -> None:
     """Images are pushed untagged, and exactly their digests are scanned.
 
-    Only the updater's scan reports without failing.
+    Findings in either image fail the release.
     """
     jobs = _load("release.yml")["jobs"]
     assert jobs["push"]["outputs"] == {
@@ -195,10 +195,9 @@ def test_pushed_digests_scanned() -> None:
         )
         assert build["sbom"] is True
         assert build["provenance"] == "mode=max"
-    assert jobs["scan"]["strategy"]["matrix"]["include"] == [
-        {"image": "pubgrade", "fail": "true"},
-        {"image": "pubgrade-updater", "fail": "false"},
-    ]
+    assert jobs["scan"]["strategy"]["matrix"] == {
+        "image": ["pubgrade", "pubgrade-updater"]
+    }
     scan = _steps("scan")["Scan image"]
     assert _shared_action(scan["uses"], "scan-image")
     assert scan["with"] == {
@@ -206,7 +205,7 @@ def test_pushed_digests_scanned() -> None:
         "@${{ needs.push.outputs[matrix.image] }}",
         "category": "release-${{ matrix.image }}",
         "upload": "false",
-        "fail": "${{ matrix.fail }}",
+        "fail": "true",
     }
 
 
