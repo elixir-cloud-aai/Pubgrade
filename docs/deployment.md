@@ -337,7 +337,7 @@ they are then signed and their subscribers notified once more, as before.
 
 ## Upgrading to FOCA 0.25
 
-After Pubgrade 0.3.1, the image runs on FOCA 0.25 instead of 0.23. The API,
+From Pubgrade 0.3.2, the image runs on FOCA 0.25 instead of 0.23. The API,
 the chart and its values stay the same, and so do the image's configuration
 and the stored data; there is nothing to do. The breaking change of FOCA 0.24
 (see its [migration
@@ -351,7 +351,7 @@ CVE-2026-107494 and CVE-2026-124709 (OpenSSL) and CVE-2026-150246
 
 ## Smaller image of the updater
 
-After Pubgrade 0.3.1, the image of the updater (`pubgrade-updater`, only used
+From Pubgrade 0.3.2, the image of the updater (`pubgrade-updater`, only used
 with [builds](#builds) on) is built on the slim variant of the Python image,
 instead of the full one, and has only the updater's own dependencies. The
 command, the paths, the user and group (1000) and the environment variables
@@ -591,7 +591,7 @@ CHECK_NAME            pubgrade-check-<run>, prefix of the names of the user
                       and the objects: <prefix>-target, <prefix>-sidecar
 CHECK_CALLBACK_URL    http://<sidecar Service>.<namespace>.svc:8080/deployment
                       (the sidecar's PUT /deployment)
-CHECK_SIDECAR_IMAGE   elixircloud/pubgrade-sidecar:0.3.0
+CHECK_SIDECAR_IMAGE   elixircloud/pubgrade-sidecar:0.3.1
 CHECK_IMAGE           rancher/mirrored-pause (on Docker Hub)
 CHECK_OLD_TAG         3.9, the tag the test Deployment starts with
 CHECK_NEW_TAG         3.10, the tag the check publishes

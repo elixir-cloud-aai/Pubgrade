@@ -219,7 +219,9 @@ before the release workflow) for the app, which was 0.1.0 before.
    gh release view v<version>  # must not find a release (delete a draft)
    ```
 
-   Then bring that commit to `main`.
+   Then bring that commit to `main`. If CI ran some days ago, re-run it
+   before you tag: a fix published since then for a vulnerability in either
+   image fails the release's scan, and then needs a new version.
 3. Tag it on `main` with a signed, annotated tag and push the tag:
    `git tag -s v<version> -m v<version>`, then
    `git push origin v<version>`.
@@ -386,13 +388,11 @@ The images are scanned for known vulnerabilities with Trivy: in CI, in the
 release workflow before the images are signed and tagged, and weekly for
 `latest`
 ([`scan.yml`](https://github.com/elixir-cloud-aai/Pubgrade/blob/dev/.github/workflows/scan.yml)).
-The scans of the app's image in CI and of releases fail on critical and high
-vulnerabilities that have a fix; accept a finding only with a reason and an
-expiry date, in `.trivyignore.yaml`. The updater's image is scanned the same
-way in CI, which must pass before a release; the scans of the release workflow
-and of `latest` only report its findings. Since 0.2.0, `latest` is the image of the highest
-stable release; its weekly scan fails on the same findings as the other
-scans of the app's image.
+The scans in CI and of releases fail on critical and high vulnerabilities that
+have a fix, in both images; accept a finding only with a reason and an expiry
+date, in `.trivyignore.yaml`. `latest` is the image of the highest stable
+release; its weekly scan fails on the same findings in the app's image, but
+only reports those in the updater's.
 
 The scripts in `scripts/` use only the standard library and are tested in
 `tests/scripts/`, with the app's coverage. `tests/test_workflows.py` tests the

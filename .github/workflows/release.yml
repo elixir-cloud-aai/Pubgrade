@@ -275,11 +275,9 @@ jobs:
   # `elixir-cloud-aai/.github/actions/scan-image`). Kept apart from `push`,
   # `release-image` and `publish`, so that Trivy never runs next to the Docker
   # Hub credentials, the signing identity and the `contents: write` token.
-  # Fails on critical and high vulnerabilities that have a fix in the app's
-  # image, as in CI, so that such an image is never signed, tagged or
-  # released; the updater's image is reported only here (`fail` in the
-  # matrix), while CI, which must pass for the release's commit, fails on its
-  # findings too
+  # Fails on critical and high vulnerabilities that have a fix, in both
+  # images, as in CI, so that such an image is never signed, tagged or
+  # released
   scan:
     name: Scan release image (${{ matrix.image }})
     needs: [prepare, push]
@@ -290,11 +288,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - image: pubgrade
-            fail: "true"
-          - image: pubgrade-updater
-            fail: "false"
+        image: [pubgrade, pubgrade-updater]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -315,7 +309,7 @@ jobs:
           image: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}@${{ needs.push.outputs[matrix.image] }}
           category: release-${{ matrix.image }}
           upload: "false"
-          fail: ${{ matrix.fail }}
+          fail: "true"
 
   # Attests, signs and tags the scanned digests, and attests and signs the
   # chart, whose Sigstore bundle goes to `publish` as the artifact
