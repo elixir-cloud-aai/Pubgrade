@@ -219,7 +219,9 @@ before the release workflow) for the app, which was 0.1.0 before.
    gh release view v<version>  # must not find a release (delete a draft)
    ```
 
-   Then bring that commit to `main`.
+   Then bring that commit to `main`. If CI ran some days ago, re-run it
+   before you tag: a fix published since then for a vulnerability in either
+   image fails the release's scan, and then needs a new version.
 3. Tag it on `main` with a signed, annotated tag and push the tag:
    `git tag -s v<version> -m v<version>`, then
    `git push origin v<version>`.
