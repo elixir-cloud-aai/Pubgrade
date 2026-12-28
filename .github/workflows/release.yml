@@ -275,11 +275,11 @@ jobs:
   # `elixir-cloud-aai/.github/actions/scan-image`). Kept apart from `push`,
   # `release-image` and `publish`, so that Trivy never runs next to the Docker
   # Hub credentials, the signing identity and the `contents: write` token.
-  # Fails on critical
-  # and high vulnerabilities that have a fix in the app's image, as in CI, so
-  # that such an image is never signed, tagged or released; the updater's
-  # image is reported only here (`fail` in the matrix), while CI, which must
-  # pass for the release's commit, fails on its findings too
+  # Fails on critical and high vulnerabilities that have a fix in the app's
+  # image, as in CI, so that such an image is never signed, tagged or
+  # released; the updater's image is reported only here (`fail` in the
+  # matrix), while CI, which must pass for the release's commit, fails on its
+  # findings too
   scan:
     name: Scan release image (${{ matrix.image }})
     needs: [prepare, push]
@@ -414,6 +414,10 @@ jobs:
               if output="$(docker buildx imagetools inspect "${tag}" \
                   --format '{{ json .Manifest }}' 2> "${errors}")"; then
                   current="$(jq -r .digest <<< "${output}")"
+                  if [[ ! "${current}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                      echo "::error::No digest in the registry's answer for ${tag} (re-run this job): ${output}"
+                      exit 1
+                  fi
               elif ! grep -qiE 'not found|manifest unknown' "${errors}"; then
                   echo "::error::Can't check whether ${tag} exists (if the registry failed, re-run this job): $(< "${errors}")"
                   exit 1

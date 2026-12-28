@@ -626,8 +626,8 @@ def _docker(cwd: Path, tags: dict[str, str]) -> dict[str, str]:
     """Put a stand-in for `docker` into `bin/`, with a registry of tags.
 
     `buildx imagetools inspect` answers with the digest of a tag, "not found"
-    or, for the digest `error`, another failure; `create` sets a tag. Each
-    call is logged to `calls`.
+    or, for the digest `error`, another failure, and for `empty`, nothing;
+    `create` sets a tag. Each call is logged to `calls`.
 
     Args:
         cwd: Working directory of the step.
@@ -657,7 +657,8 @@ if args[:3] == ["buildx", "imagetools", "inspect"]:
         sys.exit("ERROR: toomanyrequests: rate limit")
     # Warnings on standard error are no part of the answer
     print("WARNING: x", file=sys.stderr)
-    print(json.dumps({{"digest": digest}}))
+    if digest != "empty":
+        print(json.dumps({{"digest": digest}}))
 elif args[:4] == ["buildx", "imagetools", "create", "--tag"]:
     registry[args[4]] = args[5].split("@")[1]
     (root / "registry.json").write_text(json.dumps(registry))
@@ -682,6 +683,8 @@ else:
         pytest.param("same", None, id="rerun-failed-jobs"),
         pytest.param(OTHER_DIGEST, "release a new patch version", id="new-digest"),
         pytest.param("error", "rate limit", id="registry-error"),
+        pytest.param("empty", "No digest", id="empty-answer"),
+        pytest.param("null", "No digest", id="no-digest"),
     ],
 )
 def test_version_tags_check_runs(
@@ -696,7 +699,7 @@ def test_version_tags_check_runs(
         tmp_path: Working directory of the step.
         image: Image whose tag is tested; the other one has no tag.
         current: Digest of its version tag (`same`: that of the run), if it
-            exists, or `error` if the registry fails.
+            exists, or what the registry answers instead (see `_docker`).
         message: Part of the error, or `None` if the check passes.
     """
     digest = DIGESTS[image] if current == "same" else current
