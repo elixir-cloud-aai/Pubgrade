@@ -1,9 +1,9 @@
-"""Tests for the release workflow (`.github/workflows/release.yml`).
+"""Tests for the release and scan workflows (`.github/workflows/`).
 
-The wiring of its jobs and steps is checked in the file; the scripts of the
-steps that guard a release run with stand-ins (e.g., for `docker`), with the options
-of GitHub's default shell for steps without `shell:` (`bash -e`, no
-`pipefail`). They need `bash`, `jq` and GNU `sha256sum`, as on the GitHub
+The wiring of their jobs and steps is checked in the files; the scripts of
+the steps that guard a release run with stand-ins (e.g., for `docker`), with
+the options of GitHub's default shell for steps without `shell:` (`bash -e`,
+no `pipefail`). They need `bash`, `jq` and GNU `sha256sum`, as on the GitHub
 runners.
 """
 
@@ -844,3 +844,17 @@ def test_notify_job() -> None:
     assert workflow["env"]["IMAGE_PREFIX"] == (
         f"docker.io/{workflow['env']['IMAGE_ORG']}"
     )
+
+
+def test_weekly_scan_fails_for_both_images() -> None:
+    """The weekly scan fails on findings in either image of the latest release."""
+    job = _load("scan.yml")["jobs"]["scan"]
+    assert job["strategy"]["matrix"] == {"image": ["pubgrade", "pubgrade-updater"]}
+    steps = {step["name"]: step for step in job["steps"]}
+    scan = steps["Scan image"]
+    assert _shared_action(scan["uses"], "scan-image")
+    assert scan["with"]["image"] == (
+        "docker.io/${{ vars.DOCKERHUB_ORG || 'elixircloud' }}"
+        "/${{ matrix.image }}:latest"
+    )
+    assert scan["with"]["fail"] == "true"

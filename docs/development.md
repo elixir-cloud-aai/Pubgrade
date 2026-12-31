@@ -391,13 +391,13 @@ release workflow before the images are signed and tagged, and weekly for
 The scans in CI and of releases fail on critical and high vulnerabilities that
 have a fix, in both images; accept a finding only with a reason and an expiry
 date, in `.trivyignore.yaml`. `latest` is the image of the highest stable
-release; its weekly scan fails on the same findings in the app's image, but
-only reports those in the updater's.
+release; its weekly scan fails on the same findings, in both images.
 
 The scripts in `scripts/` use only the standard library and are tested in
 `tests/scripts/`, with the app's coverage. `tests/test_workflows.py` tests the
 release workflow: its permissions and the order of its jobs and steps, and the
-scripts of the steps that guard a release, with a stand-in for `docker`. The
+scripts of the steps that guard a release, with a stand-in for `docker`; and
+that the weekly scan fails on findings in both images. The
 checks of the tag and the commit, and the GitHub release, are the shared
 actions': change them in
 [elixir-cloud-aai/.github](https://github.com/elixir-cloud-aai/.github), whose
