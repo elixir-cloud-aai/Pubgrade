@@ -853,5 +853,8 @@ def test_weekly_scan_fails_for_both_images() -> None:
     steps = {step["name"]: step for step in job["steps"]}
     scan = steps["Scan image"]
     assert _shared_action(scan["uses"], "scan-image")
-    assert scan["with"]["image"].endswith("/${{ matrix.image }}:latest")
+    assert scan["with"]["image"] == (
+        "docker.io/${{ vars.DOCKERHUB_ORG || 'elixircloud' }}"
+        "/${{ matrix.image }}:latest"
+    )
     assert scan["with"]["fail"] == "true"
